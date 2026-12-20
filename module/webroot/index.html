@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="color-scheme" content="light dark">
+<title>电脑代理</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #F2F5F3;
+  --surface: #FFFFFF;
+  --surface-soft: #EAF0ED;
+  --input-bg: #EAF0ED;
+  --muted-bg: #E7EDEA;
+  --text: #12211C;
+  --muted: #5C6F68;
+  --accent: #0E7C6B;
+  --accent-soft: #DDF1EC;
+  --success: #15803D;
+  --warning: #9A4A06;
+  --warning-soft: #FFF0D4;
+  --danger: #B42318;
+  --outline: #D7E0DC;
+  --switch-off: #C9D5D0;
+  --switch-thumb: #FFFFFF;
+  --focus: rgba(14, 124, 107, 0.45);
+  --shadow: 0 1px 2px rgba(18, 33, 28, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1513;
+    --surface: #17201D;
+    --surface-soft: #1D2925;
+    --input-bg: #212C28;
+    --muted-bg: #222D29;
+    --text: #E9F1ED;
+    --muted: #9CAEA7;
+    --accent: #35C7B2;
+    --accent-soft: #123B35;
+    --success: #4ADE80;
+    --warning: #FBBF24;
+    --warning-soft: #3A2C10;
+    --danger: #F87171;
+    --outline: #2B3833;
+    --switch-off: #33413B;
+    --switch-thumb: #E9F1ED;
+    --focus: rgba(53, 199, 178, 0.55);
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; background: var(--bg); }
+body {
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+button, input { font-family: inherit; }
+.mono { font-family: ui-monospace, "Roboto Mono", "SFMono-Regular", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 560px;
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 10px;
+}
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  padding-left: 2px;
+}
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+.icon-btn svg { width: 22px; height: 22px; display: block; }
+.icon-btn:active:not(:disabled) { background: var(--surface-soft); transform: scale(0.94); }
+.icon-btn:disabled { opacity: 0.45; cursor: default; }
+.icon-btn.spinning svg { animation: spin 0.8s linear infinite; }
+.icon-btn:focus-visible, .btn:focus-visible, .text-btn:focus-visible, .settings-summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 4px 16px calc(26px + env(safe-area-inset-bottom, 0px));
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 24px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.hero { padding: 18px 18px 16px; }
+.status-head { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; transition: background-color 0.18s ease; }
+.state-text { font-size: 14px; font-weight: 650; color: var(--muted); transition: color 0.18s ease; }
+.latency { margin-left: auto; font-size: 12px; color: var(--muted); }
+.target {
+  margin-top: 10px;
+  font-size: clamp(24px, 6.9vw, 30px);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  word-break: break-all;
+}
+.detail { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); min-height: 20px; }
+
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+.endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.endpoint svg { width: 16px; height: 16px; display: block; }
+.link-track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--outline);
+  overflow: hidden;
+}
+.link-row[data-state="connected"] .link-track { background: var(--accent); }
+.link-row[data-state="connected"] .endpoint { color: var(--text); }
+.link-row[data-state="checking"] .link-track,
+.link-row[data-state="loading"] .link-track {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px);
+  background-size: 28px 2px;
+  animation: flow 0.9s linear infinite;
+}
+.link-row[data-state="unavailable"] .link-track { background: var(--warning); opacity: 0.85; }
+.link-row[data-state="apply_failed"] .link-track { background: var(--danger); opacity: 0.85; }
+.link-row[data-state="daemon_stopped"] .link-track { background: var(--warning); opacity: 0.7; }
+
+.hero-divider { height: 1px; background: var(--outline); margin: 14px 0 13px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row-title { font-size: 15px; font-weight: 600; }
+.row-desc { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.row-desc.mono { font-size: 12.5px; }
+
+.switch { position: relative; width: 50px; height: 30px; flex: 0 0 auto; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; cursor: pointer; }
+.switch input:disabled { cursor: default; }
+.slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--switch-off);
+  transition: background-color 0.18s ease;
+}
+.slider::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--switch-thumb);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.switch input:checked + .slider { background: var(--accent); }
+.switch input:checked + .slider::after { transform: translateX(20px); }
+.switch input:focus-visible + .slider { outline: 3px solid var(--focus); outline-offset: 2px; }
+.switch input:disabled + .slider { opacity: 0.5; }
+
+.warn-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--warning-soft);
+  border-radius: 16px;
+  padding: 10px 8px 10px 14px;
+  margin-bottom: 14px;
+}
+.warn-text { flex: 1; font-size: 12px; line-height: 1.55; color: var(--warning); }
+.text-btn {
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, transform 0.09s ease;
+}
+.text-btn:active:not(:disabled) { background: var(--accent-soft); transform: scale(0.97); }
+.text-btn:disabled { opacity: 0.45; cursor: default; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 54px;
+  border-radius: 17px;
+  border: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.09s ease, opacity 0.15s ease;
+}
+.btn svg { width: 18px; height: 18px; display: block; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn.primary { background: var(--accent); color: #FFFFFF; }
+.btn.outline { background: var(--surface); color: var(--danger); border: 1.5px solid var(--outline); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn .spinner { display: none; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+.btn.loading .btn-icon { display: none; }
+.btn.loading .spinner { display: inline-block; }
+
+.settings { padding: 0; overflow: hidden; }
+.settings-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 18px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.settings-summary::-webkit-details-marker { display: none; }
+.summary-text { flex: 1; min-width: 0; }
+.summary-text .row-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chevron { width: 20px; height: 20px; color: var(--muted); flex: 0 0 auto; transition: transform 0.2s ease; }
+.settings[open] .chevron { transform: rotate(180deg); }
+.settings-body { padding: 0 18px 16px; }
+.fields { display: flex; gap: 10px; margin-top: 2px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > span { font-size: 12px; color: var(--muted); }
+.field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: 13px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.field input:disabled { opacity: 0.6; }
+.field.grow { flex: 1 1 auto; }
+.field.port { flex: 0 0 96px; width: 96px; }
+.save-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 38px; }
+.save-msg { flex: 1; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.save-msg.accent { color: var(--accent); }
+.save-msg.danger { color: var(--danger); }
+.divider { height: 1px; background: var(--outline); margin: 8px 0 12px; }
+.log-box {
+  margin: 0;
+  padding: 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: var(--muted);
+  font-family: ui-monospace, "Roboto Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.daemon-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.daemon-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--success); }
+.daemon-dot.off { background: var(--muted); }
+.daemon-dot.warn { background: var(--warning); }
+.daemon-text { flex: 1; min-width: 0; }
+.pill {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pill.off { background: var(--muted-bg); color: var(--muted); }
+.pill.warn { background: var(--warning-soft); color: var(--warning); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flow { to { background-position: 28px 0; } }
+@media (max-width: 340px) {
+  .wrap { padding-left: 12px; padding-right: 12px; }
+  .card { border-radius: 20px; padding: 15px; }
+  .hero { padding: 15px; }
+  .field.port { flex-basis: 82px; width: 82px; }
+  .actions { gap: 10px; }
+  .btn { font-size: 14.5px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .btn:active:not(:disabled), .icon-btn:active:not(:disabled), .text-btn:active:not(:disabled) { transform: none; }
+  .btn.loading .spinner { animation: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button type="button" class="icon-btn" id="btnExit" aria-label="关闭 WebUI" title="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="topbar-title">电脑代理</div>
+    <button type="button" class="icon-btn" id="btnRefresh" aria-label="刷新状态" title="刷新状态">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card hero" id="statusCard" data-state="loading" aria-live="polite">
+    <div class="status-head">
+      <span class="dot" id="statusDot" aria-hidden="true"></span>
+      <span class="state-text" id="stateText">正在读取状态…</span>
+      <span class="latency mono" id="latencyText" hidden></span>
+    </div>
+    <div class="target mono" id="targetText">—</div>
+    <div class="detail" id="detailText">正在连接 KernelSU 模块。</div>
+    <div class="link-row" id="linkRow" data-state="loading" aria-hidden="true">
+      <span class="endpoint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+        手机
+      </span>
+      <span class="link-track"></span>
+      <span class="endpoint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        电脑代理
+      </span>
+    </div>
+    <div class="hero-divider"></div>
+    <div class="row">
+      <div>
+        <div class="row-title">自动跟随电脑代理</div>
+        <div class="row-desc">代理不可用时自动关闭，恢复后自动连接</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="swAuto" aria-label="自动跟随电脑代理" checked>
+        <span class="slider" aria-hidden="true"></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="warn-card" id="warnCard" hidden>
+    <div class="warn-text" id="warnText"></div>
+    <button type="button" class="text-btn" id="btnWifi">去设置</button>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="btnConnect">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1-1"/></svg>
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="connectLabel">一键连接</span>
+    </button>
+    <button type="button" class="btn outline" id="btnDisconnect">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="disconnectLabel">一键关闭</span>
+    </button>
+  </div>
+
+  <details class="card settings" id="settingsPanel">
+    <summary class="settings-summary">
+      <div class="summary-text">
+        <div class="row-title">代理目标</div>
+        <div class="row-desc mono" id="targetSummary">—</div>
+      </div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="settings-body">
+      <div class="fields">
+        <label class="field grow">
+          <span>电脑 IP</span>
+          <input id="etIp" class="mono" type="text" inputmode="decimal" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.100">
+        </label>
+        <label class="field port">
+          <span>端口</span>
+          <input id="etPort" class="mono" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="7897">
+        </label>
+      </div>
+      <div class="save-row">
+        <span class="save-msg" id="saveMsg">修改后点击保存</span>
+        <button type="button" class="text-btn" id="btnSave">保存</button>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div>
+          <div class="row-title">自动同步电脑 IP</div>
+          <div class="row-desc">当前 IP 不可用时，从服务器读取电脑最新 IP</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="swSync" aria-label="自动同步电脑 IP">
+          <span class="slider" aria-hidden="true"></span>
+        </label>
+      </div>
+    </div>
+  </details>
+
+  <details class="card settings" id="logPanel">
+    <summary class="settings-summary">
+      <div class="summary-text">
+        <div class="row-title">运行日志</div>
+        <div class="row-desc">最近 80 行状态变化与操作记录</div>
+      </div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="settings-body">
+      <pre class="log-box" id="logText">暂无日志</pre>
+    </div>
+  </details>
+
+  <div class="daemon-bar">
+    <span class="daemon-dot" id="daemonDot" aria-hidden="true"></span>
+    <span class="daemon-text" id="daemonDesc">正在读取状态…</span>
+    <span class="pill off" id="daemonPill">读取中</span>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var CTL = '/data/adb/modules/pc_proxy/scripts/ctl.sh';
+  var FALLBACK_TARGET = '192.168.1.100:7897';
+  var els = {
+    btnExit: document.getElementById('btnExit'),
+    btnRefresh: document.getElementById('btnRefresh'),
+    statusCard: document.getElementById('statusCard'),
+    statusDot: document.getElementById('statusDot'),
+    stateText: document.getElementById('stateText'),
+    latencyText: document.getElementById('latencyText'),
+    targetText: document.getElementById('targetText'),
+    detailText: document.getElementById('detailText'),
+    linkRow: document.getElementById('linkRow'),
+    warnCard: document.getElementById('warnCard'),
+    warnText: document.getElementById('warnText'),
+    btnWifi: document.getElementById('btnWifi'),
+    btnConnect: document.getElementById('btnConnect'),
+    btnDisconnect: document.getElementById('btnDisconnect'),
+    connectLabel: document.getElementById('connectLabel'),
+    disconnectLabel: document.getElementById('disconnectLabel'),
+    swAuto: document.getElementById('swAuto'),
+    settingsPanel: document.getElementById('settingsPanel'),
+    targetSummary: document.getElementById('targetSummary'),
+    etIp: document.getElementById('etIp'),
+    etPort: document.getElementById('etPort'),
+    saveMsg: document.getElementById('saveMsg'),
+    btnSave: document.getElementById('btnSave'),
+    swSync: document.getElementById('swSync'),
+    logPanel: document.getElementById('logPanel'),
+    logText: document.getElementById('logText'),
+    daemonDot: document.getElementById('daemonDot'),
+    daemonDesc: document.getElementById('daemonDesc'),
+    daemonPill: document.getElementById('daemonPill')
+  };
+
+  var state = {
+    status: null,
+    error: null,
+    manualProxy: null,
+    busy: null,
+    refreshing: false,
+    pendingTarget: null,
+    pendingSync: null,
+    ipDirty: false,
+    portDirty: false,
+    pollInFlight: false,
+    pollCount: 0,
+    bridgeMissing: false
+  };
+
+  var ERROR_TEXT = {
+    invalid_ip: '请输入正确的 IPv4 地址',
+    invalid_port: '端口范围 1–65535',
+    invalid_sync: '同步开关参数错误',
+    unknown_action: '模块脚本不支持该操作'
+  };
+
+  function hasBridge() {
+    return !!(window.ksu && typeof window.ksu.exec === 'function');
+  }
+
+  function quote(s) {
+    return "'" + String(s).replace(/'/g, "'\\''") + "'";
+  }
+
+  var execChain = Promise.resolve();
+
+  function rawExec(command, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      if (!hasBridge()) {
+        reject(new Error('KernelSU WebUI 桥接不可用'));
+        return;
+      }
+      var cb = '__pcproxy_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        try { delete window[cb]; } catch (e) {}
+        reject(new Error('模块响应超时'));
+      }, timeoutMs || 15000);
+      window[cb] = function (errno, stdout, stderr) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) {}
+        resolve({
+          errno: Number(errno),
+          stdout: stdout == null ? '' : String(stdout),
+          stderr: stderr == null ? '' : String(stderr)
+        });
+      };
+      try {
+        window.ksu.exec(command, '{}', cb);
+      } catch (e) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (e2) {}
+          reject(e);
+        }
+      }
+    });
+  }
+
+  // SukiSU 的 WebUI 桥接不支持并发调用；轮询和按钮操作全部串行执行，避免回调丢失导致页面卡死。
+  function exec(command, timeoutMs) {
+    var run = execChain.then(function () { return rawExec(command, timeoutMs); });
+    execChain = run.then(function () {}, function () {});
+    return run;
+  }
+
+  function toast(message) {
+    try {
+      if (window.ksu && typeof window.ksu.toast === 'function') {
+        window.ksu.toast(String(message));
+        return;
+      }
+    } catch (e) {}
+  }
+
+  function exitWebUI() {
+    try {
+      if (window.ksu && typeof window.ksu.exit === 'function') {
+        window.ksu.exit();
+        return;
+      }
+    } catch (e) {}
+    try { history.back(); } catch (e2) {}
+  }
+
+  async function runCtl(action) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var parts = ['sh', CTL, action].concat(args.map(quote));
+    var quick = (action === 'status' || action === 'wifi-warning' || action === 'logs');
+    var res = await exec(parts.join(' '), quick ? 8000 : 25000);
+    return {
+      errno: res.errno,
+      stdout: (res.stdout || '').trim(),
+      stderr: (res.stderr || '').trim()
+    };
+  }
+
+  async function api(action) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var res = await runCtl.apply(null, [action].concat(args));
+    var lines = res.stdout.split('\n').filter(function (line) { return line.trim(); });
+    var data;
+    try {
+      data = JSON.parse(lines.length ? lines[lines.length - 1] : '{}');
+    } catch (e) {
+      throw new Error('模块返回数据异常');
+    }
+    if (data && data.ok === false) {
+      var err = new Error(data.error || '操作失败');
+      err.code = data.error || 'operation_failed';
+      throw err;
+    }
+    if (!data || typeof data.ok !== 'boolean') {
+      throw new Error(res.stderr || 'KernelSU 桥接调用失败');
+    }
+    return data;
+  }
+
+  function errorText(err) {
+    if (!err) return '操作失败';
+    if (err.code && ERROR_TEXT[err.code]) return ERROR_TEXT[err.code];
+    return err.message || '操作失败';
+  }
+
+  function isValidIpv4(value) {
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(value);
+    if (!m) return false;
+    for (var i = 1; i <= 4; i++) {
+      var n = Number(m[i]);
+      if (n < 0 || n > 255) return false;
+    }
+    return true;
+  }
+
+  function isValidPort(value) {
+    if (!/^[1-9]\d{0,4}$/.test(value)) return false;
+    var n = Number(value);
+    return n >= 1 && n <= 65535;
+  }
+
+  function currentTarget() {
+    if (state.pendingTarget) return state.pendingTarget;
+    if (state.status) return state.status.ip + ':' + state.status.port;
+    return FALLBACK_TARGET;
+  }
+
+  function effectiveState(s) {
+    if (state.error) return 'error';
+    if (!s) return 'loading';
+    if (state.busy === 'connect') return 'checking';
+    if (state.busy === 'disconnect') return 'manual_off';
+    if (state.busy === 'save' && s.auto === 1) return 'checking';
+    if (s.auto !== 1) return s.proxy_on === 1 ? 'apply_failed' : 'manual_off';
+    if (s.daemon !== 1) return 'daemon_stopped';
+    switch (s.state) {
+      case 'connected': return 'connected';
+      case 'unavailable': return 'unavailable';
+      case 'nowifi': return 'nowifi';
+      case 'apply_failed': return 'apply_failed';
+      case 'manual_off': return 'checking';
+      default: return 'checking';
+    }
+  }
+
+  function stateView(eff, s) {
+    var target = currentTarget();
+    var detail;
+    switch (eff) {
+      case 'connected':
+        return { text: '已连接电脑代理', color: 'var(--success)', detail: '代理检测正常' };
+      case 'unavailable':
+        return { text: '电脑代理不可用', color: 'var(--warning)', detail: '电脑代理未运行或电脑不可达，已自动关闭；恢复后会自动连接' };
+      case 'nowifi':
+        return { text: '等待 WiFi 连接', color: 'var(--muted)', detail: '当前未连接 WiFi，已关闭代理' };
+      case 'manual_off':
+        return { text: '代理已关闭', color: 'var(--muted)', detail: '已手动关闭，系统网络不走电脑代理' };
+      case 'apply_failed':
+        detail = (s && s.auto === 1)
+          ? '无法修改系统代理，请检查系统设置或模块'
+          : '系统代理仍未关闭，请点击“一键连接”重试';
+        return { text: '设置代理失败', color: 'var(--danger)', detail: detail };
+      case 'daemon_stopped':
+        return { text: '后台守护未运行', color: 'var(--warning)', detail: '自动跟随已开启但守护未运行，点击“一键连接”重新启动' };
+      case 'error':
+        detail = '模块调用失败：' + (state.error || '未知错误');
+        return { text: '无法读取状态', color: 'var(--danger)', detail: detail };
+      case 'loading':
+        return { text: '正在读取状态…', color: 'var(--muted)', detail: '正在连接 KernelSU 模块' };
+      case 'checking':
+      default:
+        return { text: '正在检测电脑代理', color: 'var(--accent)', detail: '正在验证 ' + target + ' 能否代理访问网络' };
+    }
+  }
+
+  function setSaveMsg(text, tone) {
+    els.saveMsg.textContent = text;
+    els.saveMsg.className = 'save-msg' + (tone ? ' ' + tone : '');
+  }
+
+  function syncFields(s) {
+    if (!s) return;
+    if (!state.ipDirty && document.activeElement !== els.etIp) {
+      if (els.etIp.value !== s.ip) els.etIp.value = s.ip;
+    }
+    if (!state.portDirty && document.activeElement !== els.etPort) {
+      var port = String(s.port);
+      if (els.etPort.value !== port) els.etPort.value = port;
+    }
+  }
+
+  function renderWarn() {
+    if (state.manualProxy) {
+      els.warnCard.hidden = false;
+      els.warnText.textContent = '检测到当前 WiFi 保存了手动代理 ' + state.manualProxy +
+        '，关闭自动代理后它仍会生效。请在系统 WLAN 设置里把该网络的代理改为“无”。';
+    } else {
+      els.warnCard.hidden = true;
+    }
+  }
+
+  function render() {
+    var s = state.status;
+    var eff = effectiveState(s);
+    var view = stateView(eff, s);
+    var busy = state.busy !== null;
+
+    els.statusCard.dataset.state = (eff === 'error' || eff === 'loading') ? 'loading' : eff;
+    els.linkRow.dataset.state = els.statusCard.dataset.state;
+    els.stateText.textContent = view.text;
+    els.stateText.style.color = view.color;
+    els.statusDot.style.background = view.color;
+    els.detailText.textContent = view.detail;
+    els.targetText.textContent = currentTarget();
+
+    var latency = (eff === 'connected' && s && s.latency > 0) ? String(s.latency) + ' ms' : '';
+    els.latencyText.textContent = latency;
+    els.latencyText.hidden = !latency;
+
+    var autoDesired = state.busy === 'connect'
+      ? true
+      : (state.busy === 'disconnect' ? false : !!(s && s.auto === 1));
+    if (els.swAuto.checked !== autoDesired) els.swAuto.checked = autoDesired;
+    els.swAuto.disabled = busy;
+
+    if (!state.portDirty && document.activeElement !== els.etPort) {
+      var portVal = s ? String(s.port) : '';
+      if (portVal && els.etPort.value !== portVal) els.etPort.value = portVal;
+    }
+    syncFields(s);
+    if (s) {
+      var syncVal = (state.busy === 'sync' && state.pendingSync !== null)
+        ? state.pendingSync
+        : (s.sync === 1);
+      if (els.swSync.checked !== syncVal) els.swSync.checked = syncVal;
+    }
+    els.swSync.disabled = busy;
+
+    els.btnConnect.disabled = busy || state.refreshing;
+    els.btnDisconnect.disabled = busy || state.refreshing || !(s && (s.auto === 1 || s.proxy_on === 1));
+    els.btnSave.disabled = busy || state.refreshing;
+    els.etIp.disabled = busy || state.refreshing;
+    els.etPort.disabled = busy || state.refreshing;
+    els.btnRefresh.disabled = busy || state.refreshing;
+    els.btnRefresh.classList.toggle('spinning', state.refreshing);
+
+    els.btnConnect.classList.toggle('loading', state.busy === 'connect');
+    els.btnDisconnect.classList.toggle('loading', state.busy === 'disconnect');
+    els.connectLabel.textContent = state.busy === 'connect' ? '连接中…' : '一键连接';
+    els.disconnectLabel.textContent = state.busy === 'disconnect' ? '关闭中…' : '一键关闭';
+    els.btnSave.textContent = state.busy === 'save' ? '保存中…' : '保存';
+
+    if (s) {
+      els.targetSummary.textContent = s.ip + ':' + s.port + ' · 自动同步' + (s.sync === 1 ? '开' : '关');
+    } else {
+      els.targetSummary.textContent = '—';
+    }
+
+    var dotClass = 'daemon-dot';
+    var pillClass = 'pill';
+    var pillText;
+    var desc;
+    if (!s) {
+      desc = state.error ? '暂时无法读取模块状态' : '正在读取状态…';
+      pillText = '读取中';
+      pillClass = 'pill off';
+      dotClass = 'daemon-dot off';
+    } else if (s.auto !== 1) {
+      desc = '已手动关闭，点击“一键连接”恢复自动跟随';
+      pillText = '已停止';
+      pillClass = 'pill off';
+      dotClass = 'daemon-dot off';
+    } else if (s.daemon === 1) {
+      desc = '后台守护运行中，关闭页面后仍会继续自动检测';
+      pillText = '运行中';
+    } else {
+      desc = '自动跟随已开启但守护未运行，点击“一键连接”重新启动';
+      pillText = '未运行';
+      pillClass = 'pill warn';
+      dotClass = 'daemon-dot warn';
+    }
+    els.daemonDesc.textContent = desc;
+    els.daemonPill.textContent = pillText;
+    els.daemonPill.className = pillClass;
+    els.daemonDot.className = dotClass;
+  }
+
+  async function reloadStatus() {
+    if (state.pollInFlight || state.busy || state.refreshing) return;
+    state.pollInFlight = true;
+    try {
+      var s = await api('status');
+      state.status = s;
+      state.error = null;
+    } catch (e) {
+      state.error = errorText(e);
+    } finally {
+      state.pollInFlight = false;
+      render();
+    }
+  }
+
+  async function manualRefresh() {
+    if (state.refreshing || state.busy) return;
+    state.refreshing = true;
+    render();
+    try {
+      var s = await api('status');
+      state.status = s;
+      state.error = null;
+    } catch (e) {
+      state.error = errorText(e);
+    } finally {
+      state.refreshing = false;
+      render();
+      refreshWarn();
+      if (els.logPanel.open) loadLogs();
+    }
+  }
+
+  async function refreshWarn() {
+    if (state.busy || !hasBridge()) return;
+    try {
+      var res = await runCtl('wifi-warning');
+      var value = (res.stdout || '').trim();
+      state.manualProxy = value || null;
+      renderWarn();
+    } catch (e) {
+      // 保留上次结果，避免网络抖动导致提醒闪烁
+    }
+  }
+
+  async function loadLogs() {
+    if (!hasBridge()) return;
+    try {
+      var res = await runCtl('logs');
+      var text = (res.stdout || '').trim();
+      els.logText.textContent = text || '暂无日志';
+      requestAnimationFrame(function () {
+        els.logText.scrollTop = els.logText.scrollHeight;
+      });
+    } catch (e) {
+      els.logText.textContent = '读取日志失败：' + errorText(e);
+    }
+  }
+
+  async function withBusy(kind, work, onError) {
+    if (state.busy) return;
+    state.busy = kind;
+    render();
+    try {
+      var s = await work();
+      if (s && s.ok) {
+        state.status = s;
+        state.error = null;
+      }
+      return s;
+    } catch (e) {
+      if (onError) onError(e); else toast(errorText(e));
+      try {
+        var fresh = await api('status');
+        state.status = fresh;
+        state.error = null;
+      } catch (e2) {
+        state.error = errorText(e2);
+      }
+      return null;
+    } finally {
+      state.busy = null;
+      state.pendingTarget = null;
+      state.pendingSync = null;
+      render();
+      if (kind === 'connect' || kind === 'disconnect' || kind === 'save') {
+        refreshWarn();
+      }
+      if (els.logPanel.open) loadLogs();
+    }
+  }
+
+  function onConnect() {
+    if (state.busy || state.refreshing) return;
+    withBusy('connect', async function () {
+      var s = await api('connect');
+      if (s.state === 'connected') {
+        toast('已连接电脑代理');
+      } else if (s.state === 'nowifi') {
+        toast('未连接 WiFi，代理已关闭');
+      } else if (s.state === 'apply_failed') {
+        toast('设置代理失败');
+      } else {
+        toast('电脑代理不可用，已自动关闭');
+      }
+      return s;
+    });
+  }
+
+  function onDisconnect() {
+    if (state.busy || state.refreshing) return;
+    withBusy('disconnect', async function () {
+      var s = await api('disconnect');
+      toast('已关闭电脑代理');
+      return s;
+    });
+  }
+
+  function onSave() {
+    if (state.busy || state.refreshing) return;
+    var ip = els.etIp.value.trim();
+    var port = els.etPort.value.trim();
+    if (!isValidIpv4(ip)) {
+      setSaveMsg('请输入正确的 IPv4 地址', 'danger');
+      els.etIp.focus();
+      return;
+    }
+    if (!isValidPort(port)) {
+      setSaveMsg('端口范围 1–65535', 'danger');
+      els.etPort.focus();
+      return;
+    }
+    var sync = els.swSync.checked ? '1' : '0';
+    state.pendingTarget = ip + ':' + port;
+    withBusy('save', async function () {
+      var s = await api('save', ip, port, sync);
+      state.ipDirty = false;
+      state.portDirty = false;
+      els.etIp.blur();
+      els.etPort.blur();
+      syncFields(s);
+      setSaveMsg(s.auto === 1 ? '已保存，正在重新检测' : '已保存，点击“一键连接”后生效',
+        s.auto === 1 ? 'accent' : '');
+      return s;
+    }, function (e) {
+      setSaveMsg(errorText(e), 'danger');
+    });
+  }
+
+  function onSyncChange() {
+    if (state.busy || state.refreshing) return;
+    var want = els.swSync.checked ? '1' : '0';
+    state.pendingSync = want === '1';
+    withBusy('sync', async function () {
+      var s = await api('set-sync', want);
+      if (want === '1' && s.auto === 1) {
+        s = await api('check');
+      }
+      toast(want === '1' ? '已开启自动同步电脑 IP' : '已关闭自动同步电脑 IP');
+      return s;
+    }, function (e) {
+      toast(errorText(e));
+    });
+  }
+
+  function openWifiSettings() {
+    if (!hasBridge()) return;
+    exec('/system/bin/am start -a android.settings.WIFI_SETTINGS >/dev/null 2>&1', 8000).catch(function () {
+      toast('请手动打开系统 WLAN 设置');
+    });
+  }
+
+  els.btnExit.addEventListener('click', exitWebUI);
+  els.btnRefresh.addEventListener('click', manualRefresh);
+  els.btnConnect.addEventListener('click', onConnect);
+  els.btnDisconnect.addEventListener('click', onDisconnect);
+  els.btnSave.addEventListener('click', onSave);
+  els.btnWifi.addEventListener('click', openWifiSettings);
+  els.logPanel.addEventListener('toggle', function () {
+    if (els.logPanel.open) loadLogs();
+  });
+
+  els.swAuto.addEventListener('change', function () {
+    if (els.swAuto.checked) onConnect(); else onDisconnect();
+  });
+  els.swSync.addEventListener('change', onSyncChange);
+
+  els.etIp.addEventListener('input', function () {
+    state.ipDirty = true;
+    setSaveMsg('修改后点击保存', '');
+  });
+  els.etPort.addEventListener('input', function () {
+    state.portDirty = true;
+    setSaveMsg('修改后点击保存', '');
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      reloadStatus();
+      refreshWarn();
+    }
+  });
+
+  function init() {
+    if (!hasBridge()) {
+      state.error = 'KernelSU WebUI 桥接不可用';
+      render();
+      setTimeout(init, 500);
+      return;
+    }
+    reloadStatus().then(function () {
+      refreshWarn();
+    });
+    setInterval(function () {
+      if (document.hidden || state.busy || state.refreshing) return;
+      reloadStatus();
+      state.pollCount += 1;
+      if (state.pollCount % 15 === 0) refreshWarn();
+      if (els.logPanel.open && state.pollCount % 5 === 0) loadLogs();
+    }, 2000);
+  }
+
+  render();
+  init();
+})();
+</script>
+</body>
+</html>

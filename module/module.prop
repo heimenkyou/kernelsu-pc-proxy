@@ -1,0 +1,6 @@
+id=pc_proxy
+name=电脑代理
+version=1.1.0
+versionCode=110
+author=heimenkyou
+description=自动检测电脑 HTTP 代理：可用时设置系统全局代理，不可用时自动关闭；支持手动一键连接/关闭。

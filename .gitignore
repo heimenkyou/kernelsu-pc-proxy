@@ -1,0 +1,7 @@
+*.zip
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.gradle/
+build/
